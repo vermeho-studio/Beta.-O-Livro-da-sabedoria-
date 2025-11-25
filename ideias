@@ -1,0 +1,65 @@
+ - Artes para o jogo / Sprites.
+- pause, game over e start
+ - Sistema de animação para o player.
+ - Controle do jogo pelo teclado - ok
+ - Sistema para o shooting
+ - sistema para criação de mapa
+ - varios leveis
+ - inimigos no game
+ - boss
+ - coleta
+ - Aumentaar ataque ou defesa
+ - dano
+ - save e loading
+ - audio e musica
+  
+  public void keyPressed(KeyEvent e) {
+			if(e.getKeyCode() == KeyEvent.VK_RIGHT ||
+					e.getKeyCode() == KeyEvent.VK_D) {
+				player.right = false;
+			}else if(e.getKeyCode() == KeyEvent.VK_LEFT ||
+					e.getKeyCode() == KeyEvent.VK_A) {
+				player.left = false;
+			}
+				
+			if(e.getKeyCode() == KeyEvent.VK_UP ||
+					e.getKeyCode() == KeyEvent.VK_W) {
+				player.up = false;
+			}if(e.getKeyCode() == KeyEvent.VK_DOWN ||
+					e.getKeyCode() == KeyEvent.VK_S) {
+				player.down = false;
+			}
+		
+	}
+	public void run() {
+		long lastTime = System.nanoTime();
+		double amountOfTicks = 60.0;
+		double ns = 1000000000 / amountOfTicks;
+		double delta = 0;
+		int frames = 0;
+		double timer = System.currentTimeMillis();
+		while(isRunning){
+		   long now = System.nanoTime();
+	       delta+= (now - lastTime) / ns;
+		   lastTime= now;
+		   if (delta >= 1) {	
+		   render();
+		   frames++;     
+		  delta--;
+				}	
+if(System.currentTimeMillis() - timer >= 1000) {
+     System.out.println("FPS: "+ frames);
+       frames = 0;
+	    timer+=1000;
+				}
+			}
+			stop();
+	}
+	
+	BufferedImage map = ImageIO.read(getClass().getResource(path));
+			int[] pixel = new int[map.getWidth() * map.getHeight()];
+			map.getRGB(0, 0, map.getWidth(), map.getHeight(), pixel, 0, map.getWidth());
+			int[] pixels = null;
+			for (int i = 0; i < pixels.length; i++) {
+				if (pixels [i] == 0x00FF21) {
+					System.out.println("Estou no verde !");
