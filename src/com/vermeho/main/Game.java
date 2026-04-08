@@ -29,7 +29,7 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
     private static final long serialVersionUID = 1L;
 
     /* ============================
-       🔹 ATRIBUTOS PRINCIPAIS
+       🔹 MAIN ATTRIBUTES
        ============================ */
     public static JFrame frame;
     private Thread thread;
@@ -59,7 +59,7 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
     public static String gameState = "NORMAL"; // sempre começa como NORMAL
 
     /* ============================
-       🔹 CONSTRUTOR DO JOGO
+       🔹 MAIN ATTRIBUTES
        ============================ */
     public Game() {
         rand = new Random();
@@ -67,7 +67,7 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
         setPreferredSize(new Dimension(WIDTH * SCALE, HEIGHT * SCALE));
         initFrame();
 
-        // Inicializando recursos
+        // Initializing resources
         ui = new UI();
         image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
         entities = new ArrayList<>();
@@ -76,11 +76,11 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
         key = new ArrayList<>();
         spritesheet = new Spritesheet("/spritesheet.png");
 
-        // Criação do jogador
+        // Player creation
         player = new Player(150, 1, 16, 16, spritesheet.getSprite(32, 0, 16, 16));
         entities.add(player);
 
-        // Carrega o mundo
+        // Carrying the world
         world = new World("/level1.png");
 
         this.setFocusable(true);
@@ -88,7 +88,7 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
     }
 
     /* ============================
-       🔹 CONFIGURAÇÃO DA JANELA
+       🔹 WINDOW CONFIGURATION
        ============================ */
     public void initFrame() {
         frame = new JFrame("Game #1");
@@ -101,7 +101,7 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
     }
 
     /* ============================
-       🔹 CONTROLE DE THREAD
+       🔹 THREAD CONTROL
        ============================ */
     public synchronized void start() {
         thread = new Thread(this);
@@ -119,7 +119,7 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
     }
 
     /* ============================
-       🔹 MÉTODO PRINCIPAL
+       🔹 MAIN METHOD
        ============================ */
     public static void main(String args[]) {
         Game game = new Game();
@@ -127,7 +127,7 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
     }
 
     /* ============================
-       🔹 ATUALIZAÇÃO DO JOGO
+       🔹 GAME UPDATE
        ============================ */
     public void tick() {
         if (gameState.equals("NORMAL")) {
@@ -162,7 +162,7 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
     }
 
     /* ============================
-       🔹 RENDERIZAÇÃO DO JOGO
+       🔹 GAME RENDERING
        ============================ */
     public void render() {
         BufferStrategy bs = this.getBufferStrategy();
@@ -203,15 +203,16 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
         		g2.setColor(new Color(0,0,0,100)) ; 
         		g2.fillRect(0, 0, WIDTH*SCALE , HEIGHT*SCALE );
             g.setFont(new Font("arial", Font.BOLD, 40));
-            g.setColor(Color.white);
+            g.setColor(Color.WHITE);
             g.drawString("GAME OVER", WIDTH  + 35 , HEIGHT );
+            g.drawString("Prescione ENTER para reiniciar", WIDTH  - 140 , HEIGHT + 70 );
         }
 
         bs.show();
     }
 
     /* ============================
-       🔹 LOOP PRINCIPAL DO JOGO
+       🔹 MAIN LOOP OF THE GAME
        ============================ */
     public void run() {
         long lastTime = System.nanoTime();
