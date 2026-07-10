@@ -3,6 +3,7 @@ package com.vermeho.entities;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 import com.vermeho.main.Game;
+import com.vermeho.main.GameState; 
 import com.vermeho.world.Camera;
 import com.vermeho.world.World;
 
@@ -34,31 +35,34 @@ public class Player extends Entity {
     public boolean isDamaged = false;
     private int damageFrames = 0;
     public double life = 100, maxLife = 100;
+    private Game game;
 
-    // =========================
-    //      CONSTRUTOR
-    // =========================
-    public Player(int x, int y, int width, int height, BufferedImage sprite) {
+    // =====================
+    //       CONSTRUTOR
+    // =====================
+    
+    public Player(int x, int y, int width, int height, BufferedImage sprite, Game game) {
         super(x, y, width, height, sprite);
+        this.game = game;
 
         upPlayer = new BufferedImage[4];
         downPlayer = new BufferedImage[4];
         rightPlayer = new BufferedImage[4];
         leftPlayer = new BufferedImage[4];
 
-        playerDamage = Game.spritesheet.getSprite(0, 16, 16, 16);
+        playerDamage = game.spritesheet.getSprite(0, 16, 16, 16);
 
         for (int i = 0; i < 4; i++) {
-            upPlayer[i] = Game.spritesheet.getSprite(32 + (i * 16), 32, 16, 16);
-            downPlayer[i] = Game.spritesheet.getSprite(32 + (i * 16), 48, 16, 16);
-            rightPlayer[i] = Game.spritesheet.getSprite(32 + (i * 16), 0, 16, 16);
-            leftPlayer[i] = Game.spritesheet.getSprite(32 + (i * 16), 16, 16, 16);
+            upPlayer[i] = game.spritesheet.getSprite(32 + (i * 16), 32, 16, 16);
+            downPlayer[i] = game.spritesheet.getSprite(32 + (i * 16), 48, 16, 16);
+            rightPlayer[i] = game.spritesheet.getSprite(32 + (i * 16), 0, 16, 16);
+            leftPlayer[i] = game.spritesheet.getSprite(32 + (i * 16), 16, 16, 16);
         }
     }
 
-    // =========================
-    //      ATUALIZAÇÃO A CADA FRAME
-    // =========================
+    // ===============================
+    //    ATUALIZAÇÃO A CADA FRAME
+    // ===============================
     public void tick() {
         collectItems();
         movePlayer();
@@ -66,38 +70,39 @@ public class Player extends Entity {
         handleDamage();
         handleShooting();
 
-        if(life <= 0) {
-            Game.gameState = "GAME_OVER";
+        if (life <= 0) {
+            // ALTERADO: Agora altera o estado do jogo usando o Enum seguro e não mais uma String estática
+            game.setGameState(GameState.GAME_OVER);
         }
 
         updateCamera();
     }
 
-    // =========================
-    //      COLETA DE ITENS
-    // =========================
+    // ========================
+    //    COLETA DE ITENS
+    // ========================
     private void collectItems() {
-        for (int i = 0; i < Game.entities.size(); i++) {
-            Entity e = Game.entities.get(i);
+        for (int i = 0; i < game.entities.size(); i++) {
+            Entity e = game.entities.get(i);
 
             if (e instanceof Lifepack && Entity.isColidding(this, e)) {
                 life += 10;
                 if (life > maxLife) life = maxLife;
-                Game.entities.remove(i);
+                game.entities.remove(i);
                 break;
             }
 
             if (e instanceof Weapon && Entity.isColidding(this, e)) {
                 hasGun = true;
                 System.out.println("Pegou o Livro");
-                Game.entities.remove(i);
+                game.entities.remove(i);
                 break;
             }
 
             if (e instanceof Bullet && Entity.isColidding(this, e)) {
                 ammo += 20;
                 System.out.println("Munição atual: " + ammo);
-                Game.entities.remove(i);
+                game.entities.remove(i); 
                 shoot = false;
                 break;
             }
@@ -105,42 +110,42 @@ public class Player extends Entity {
             if (e instanceof KeyLevel && Entity.isColidding(this, e)) {
                 keys++;
                 System.out.println("Chaves total: " + keys);
-                Game.entities.remove(i);
+                game.entities.remove(i);
                 break;
             }
         }
     }
 
-    // =========================
-    //      MOVIMENTAÇÃO
-    // =========================
+    // ======================
+    //     MOVIMENTAÇÃO
+    // ======================
     private void movePlayer() {
         moved = false;
 
-        if (right && World.isFree((int) (x + speed), this.getY())) {
+        if (right && game.world.isFree((int) (x + speed), this.getY(), this)) {
             moved = true;
             dir = right_dir;
             x += speed;
-        } else if (left && World.isFree((int) (x - speed), this.getY())) {
+        } else if (left && game.world.isFree((int) (x - speed), this.getY(), this)) {
             moved = true;
             dir = left_dir;
             x -= speed;
         }
 
-        if (up && World.isFree(this.getX(), (int) (y - speed))) {
+        if (up && game.world.isFree(this.getX(), (int) (y - speed), this)) {
             moved = true;
             dir = up_dir;
             y -= speed;
-        } else if (down && World.isFree(this.getX(), (int) (y + speed))) {
+        } else if (down && game.world.isFree(this.getX(), (int) (y + speed), this)) {
             moved = true;
             dir = down_dir;
             y += speed;
         }
     }
 
-    // =========================
-    //      ANIMAÇÃO
-    // =========================
+    // ================
+    //     ANIMAÇÃO
+    // ================
     private void animatePlayer() {
         if (moved) {
             frames++;
@@ -152,9 +157,9 @@ public class Player extends Entity {
         }
     }
 
-    // =========================
-    //      MANEJO DE DANO
-    // =========================
+    // =======================
+    //     MANEJO DE DANO
+    // =======================
     private void handleDamage() {
         if (isDamaged) {
             damageFrames++;
@@ -165,9 +170,9 @@ public class Player extends Entity {
         }
     }
 
-    // =========================
-    //      DISPARO DE BALAS
-    // =========================
+    // ========================
+    //     DISPARO DE BALAS
+    // ========================
     private void handleShooting() {
         if (shoot && hasGun && ammo > 0) {
             ammo--;
@@ -186,23 +191,26 @@ public class Player extends Entity {
             if (dx != 0) px += dx * 8;
             if (dy != 0) py += dy * 8;
 
-            BulletShoot bullet = new BulletShoot(px, py, 4, 4, dx, dy, 4.0, Entity.BULLET_EN);
-            Game.bullets.add(bullet);
+            // ALTERADO: O construtor da BulletShoot agora exige receber a instância 'game' no final
+            BulletShoot bullet = new BulletShoot(px, py, 4, 4, dx, dy, 4.0, Entity.BULLET_EN, game);
+            game.bullets.add(bullet); // ALTERADO: Adiciona na lista da instância ativa
             System.out.println("Atirando! Munição restante: " + ammo);
         }
     }
 
-    // =========================
-    //      ATUALIZA CÂMERA
-    // =========================
+ // ===========================
+    //     ATUALIZA CÂMERA
+    // ========================
     private void updateCamera() {
+        // ALTERADO: Removeu o static das variáveis de tamanho globais do Game (game.WIDTH e game.HEIGHT se não forem estáticas finais)
+        // Nota: Mantido Game.WIDTH maiúsculo assumindo que são constantes 'public static final int' (o que é permitido e correto)
         Camera.x = Camera.clamp(this.getX() - (Game.WIDTH / 2), 0, World.WIDTH * 16 - Game.WIDTH);
         Camera.y = Camera.clamp(this.getY() - (Game.HEIGHT / 2), 0, World.HEIGHT * 16 - Game.HEIGHT);
     }
 
-    // =========================
-    //      RENDERIZAÇÃO
-    // =========================
+    // =====================
+    //     RENDERIZAÇÃO
+    // =====================
     public void render(Graphics g) {
         if (!isDamaged) {
             BufferedImage[] currentDir = null;

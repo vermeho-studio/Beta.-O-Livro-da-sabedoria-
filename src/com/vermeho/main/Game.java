@@ -22,6 +22,7 @@ import com.vermeho.entities.KeyLevel;
 import com.vermeho.entities.Player;
 import com.vermeho.graficos.Spritesheet;
 import com.vermeho.graficos.UI;
+import com.vermeho.world.Tile;
 import com.vermeho.world.World;
 
 public class Game extends Canvas implements Runnable, java.awt.event.KeyListener {
@@ -29,67 +30,71 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
     private static final long serialVersionUID = 1L;
 
     /* ============================
-       🔹 MAIN ATTRIBUTES
+       🔹 CONFIGURATIONS & JFRAME
        ============================ */
-    public static JFrame frame;
+    public static JFrame frame; 
     private Thread thread;
     private boolean isRunning = true;
 
     public static final int WIDTH = 320;
     public static final int HEIGHT = 240;
-
-	private static final Graphics2D Graphics2D = null;
     public final int SCALE = 3;
 
+    /* ==========================
+       🔹 GAME OBJECT INSTANCES
+       ========================== */
     private BufferedImage image;
-    private int CUR_LEVEL = 1, MAX_LEVEL = 2;
+    private int curLevel = 1, maxLevel = 2;
 
-    public static List<Entity> entities;
-    public static List<BulletShoot> bullets;
-    public static List<Enemy> enemies;
-    public static List<KeyLevel> key;
+    public List<Entity> entities;
+    public List<BulletShoot> bullets;
+    public List<Enemy> enemies;
+    public List<KeyLevel> keys;
 
-    public static Spritesheet spritesheet;
-    public static World world;
-    public static Player player;
-
-    public static Random rand;
+    public Spritesheet spritesheet;
+    public World world;
+    public Player player;
+    public Random rand;
     public UI ui;
 
-    public static String gameState = "NORMAL"; // sempre começa como NORMAL
-
-    /* ============================
-       🔹 MAIN ATTRIBUTES
-       ============================ */
+    /* =================
+       🔹 STATE MACHINE
+       ================= */
+    public GameState gameState = GameState.NORMAL; 
+    private boolean showMessageGameOver = true;
+    private int framesGameOver = 0;
+    
+    /* =====================
+       🔹 GAME CONSTRUCTOR
+       ===================== */
     public Game() {
         rand = new Random();
         addKeyListener(this);
         setPreferredSize(new Dimension(WIDTH * SCALE, HEIGHT * SCALE));
         initFrame();
 
-        // Initializing resources
-        ui = new UI();
+        // Inicializando os recursos da instância
         image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
         entities = new ArrayList<>();
         bullets = new ArrayList<>();
         enemies = new ArrayList<>();
-        key = new ArrayList<>();
+        keys = new ArrayList<>();
         spritesheet = new Spritesheet("/spritesheet.png");
 
-        // Player creation
-        player = new Player(150, 1, 16, 16, spritesheet.getSprite(32, 0, 16, 16));
+        Entity.initSprites(this);
+        Tile.initTiles(this);
+
+        player = new Player(150, 1, 16, 16, spritesheet.getSprite(32, 0, 16, 16), this);
         entities.add(player);
 
-        // Carrying the world
-        world = new World("/level1.png");
+        world = new World("/level1.png", this);
+        
+        ui = new UI(this);
 
         this.setFocusable(true);
         this.requestFocus();
     }
 
-    /* ============================
-       🔹 WINDOW CONFIGURATION
-       ============================ */
     public void initFrame() {
         frame = new JFrame("Game #1");
         frame.add(this);
@@ -100,9 +105,9 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
         frame.setVisible(true);
     }
 
-    /* ============================
+    /* ==================
        🔹 THREAD CONTROL
-       ============================ */
+       ================== */
     public synchronized void start() {
         thread = new Thread(this);
         isRunning = true;
@@ -118,52 +123,59 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
         }
     }
 
-    /* ============================
-       🔹 MAIN METHOD
-       ============================ */
     public static void main(String args[]) {
         Game game = new Game();
         game.start();
     }
 
-    /* ============================
+    /* ===============
        🔹 GAME UPDATE
-       ============================ */
+       =============== */
     public void tick() {
-        if (gameState.equals("NORMAL")) {
-            // Atualiza entidades
-            for (int i = 0; i < entities.size(); i++) {
-                Entity e = entities.get(i);
-                e.tick();
-            }
-
-            // Atualiza balas
-            for (int i = 0; i < bullets.size(); i++) {
-                bullets.get(i).tick();
-            }
-
-            if (key.size() == 3) {
-                System.out.println("Todas as chaves pegas");
-            }
-
-            if (enemies.size() == 0) {
-                // Avançar de level
-                CUR_LEVEL++;
-                if (CUR_LEVEL > MAX_LEVEL) {
-                    CUR_LEVEL = 1;
+        switch (gameState) {
+            case NORMAL:
+                // Atualiza entidades
+                for (int i = 0; i < entities.size(); i++) {
+                    Entity e = entities.get(i);
+                    e.tick();
                 }
-                String newWorld = "level" + CUR_LEVEL + ".png";
-                World.restartGame(newWorld);
-            }
 
-        } else if (gameState.equals("GAME_OVER")) {
-            System.out.println("Game Over");
+                // Atualiza balas
+                for (int i = 0; i < bullets.size(); i++) {
+                    bullets.get(i).tick();
+                }
+
+                if (keys.size() == 3) {
+                    System.out.println("Todas as chaves pegas");
+                }
+
+                if (enemies.size() == 0) {
+                    curLevel++;
+                    if (curLevel > maxLevel) {
+                        curLevel = 1;
+                    }
+                    String newWorld = "level" + curLevel + ".png";
+                    // CONSERTADO: Passa a própria instância de game para o restart estático trabalhar
+                    World.restartGame(newWorld, this);
+                }
+                break;
+
+            case GAME_OVER:
+                this.framesGameOver++;
+                if (this.framesGameOver == 35) {
+                    this.framesGameOver = 0;
+                    this.showMessageGameOver = !this.showMessageGameOver;
+                }
+                break;
+                
+            case MENU:
+                break;
         }
     }
 
-    /* ============================
+    /* ====================
        🔹 GAME RENDERING
-       ============================ */
+       ==================== */
     public void render() {
         BufferStrategy bs = this.getBufferStrategy();
         if (bs == null) {
@@ -175,45 +187,49 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
         g.setColor(new Color(0, 0, 0));
         g.fillRect(0, 0, WIDTH, HEIGHT);
 
-        // Renderiza mundo e entidades
+        // Renderiza elementos base do mundo
         world.render(g);
         for (int i = 0; i < entities.size(); i++) {
-            Entity e = entities.get(i);
-            e.render(g);
+            entities.get(i).render(g);
         }
 
         for (int i = 0; i < bullets.size(); i++) {
             bullets.get(i).render(g);
         }
 
-        // Renderiza UI
         ui.render(g);
-        /***/
         g.dispose();
+        
         g = bs.getDrawGraphics();
         g.drawImage(image, 0, 0, WIDTH * SCALE, HEIGHT * SCALE, null);
 
-        // Exibe munição do jogador
+        // Renderização de textos e telas estendidas
         g.setFont(new Font("arial", Font.BOLD, 17));
-        g.setColor(Color.white);
+        g.setColor(Color.WHITE);
         g.drawString("Munição: " + player.ammo, 23, 55);
-
-        if (gameState.equals("GAME_OVER")) {
-        	Graphics2D g2 = (Graphics2D) g; 
-        		g2.setColor(new Color(0,0,0,100)) ; 
-        		g2.fillRect(0, 0, WIDTH*SCALE , HEIGHT*SCALE );
+ 
+        // Renderização condicional por estado
+        if (gameState == GameState.GAME_OVER) {
+            Graphics2D g2 = (Graphics2D) g; 
+            g2.setColor(new Color(0, 0, 0, 120)); 
+            g2.fillRect(0, 0, WIDTH * SCALE, HEIGHT * SCALE);
+            
             g.setFont(new Font("arial", Font.BOLD, 40));
             g.setColor(Color.WHITE);
-            g.drawString("GAME OVER", WIDTH  + 35 , HEIGHT );
-            g.drawString("Prescione ENTER para reiniciar", WIDTH  - 140 , HEIGHT + 70 );
+            g.drawString("GAME OVER", (WIDTH * SCALE) / 2 - 115, (HEIGHT * SCALE) / 2 - 20);
+            
+            if (showMessageGameOver) {
+                g.setFont(new Font("arial", Font.BOLD, 24));
+                g.drawString("> Pressione ENTER para reiniciar <", (WIDTH * SCALE) / 2 - 205, (HEIGHT * SCALE) / 2 + 50);
+            }
         }
 
         bs.show();
     }
 
-    /* ============================
+    /* ==========================================================
        🔹 MAIN LOOP OF THE GAME
-       ============================ */
+       ========================================================== */
     public void run() {
         long lastTime = System.nanoTime();
         double amountOfTicks = 60.0;
@@ -244,10 +260,9 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
         stop();
     }
 
-    /* ============================
-       🔹 CONTROLE DO TECLADO
-       ============================ */
-    @Override
+    /* =====================
+       🔹 KEYBOARD CONTROL
+       ===================== */
     public void keyPressed(KeyEvent e) {
         if (e.getKeyCode() == KeyEvent.VK_RIGHT || e.getKeyCode() == KeyEvent.VK_D) {
             player.right = true;
@@ -264,6 +279,11 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
         if (e.getKeyCode() == KeyEvent.VK_X) {
             player.shoot = true;
             System.out.println("X pressionado");
+        }
+        
+        if (e.getKeyCode() == KeyEvent.VK_ENTER && gameState == GameState.GAME_OVER) {
+            gameState = GameState.NORMAL;
+            World.restartGame("level1.png", this);
         }
     }
 
@@ -285,5 +305,16 @@ public class Game extends Canvas implements Runnable, java.awt.event.KeyListener
     @Override
     public void keyTyped(KeyEvent e) {
         // Não implementado
+    }
+
+    /* =====================
+       🔹 (GETTER E SETTER)
+       ===================== */
+    public GameState getGameState() {
+        return this.gameState;
+    }
+
+    public void setGameState(GameState gameState) {
+        this.gameState = gameState;
     }
 }

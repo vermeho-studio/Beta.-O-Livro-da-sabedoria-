@@ -5,8 +5,8 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
 import com.vermeho.main.Game;
+import com.vermeho.main.GameState; // IMPORTANTE: Importar o Enum do GameState
 import com.vermeho.world.Camera;
-import com.vermeho.world.World;
 
 public class Enemy extends Entity {
 
@@ -27,18 +27,19 @@ public class Enemy extends Entity {
     // === CONTROLE DE DANO ===
     private boolean isDamaged = false;
     private int damageCurrent = 0;
-    private int damageFrames = 10; // tempo do feedback
+    private int damageFrames = 10; 
+
+    private Game game;
 
     // === CONSTRUTOR ===
-    public Enemy(int x, int y, int width, int height, BufferedImage sprite) {
+    public Enemy(int x, int y, int width, int height, BufferedImage sprite, Game game) {
         super(x, y, width, height, null);
+        this.game = game;
         this.setMask(4, 4, 8, 8);
-
-        // Sprites normais do inimigo (2 frames + 1 costas)
         sprites = new BufferedImage[3];
-        sprites[0] = Game.spritesheet.getSprite(112, 16, 16, 16);       // Frame 1
-        sprites[1] = Game.spritesheet.getSprite(112 + 16, 16, 16, 16);  // Frame 2
-        sprites[2] = Game.spritesheet.getSprite(112 + 32, 16, 16, 16);  // Sprite costas
+        sprites[0] = game.spritesheet.getSprite(112, 16, 16, 16);       
+        sprites[1] = game.spritesheet.getSprite(112 + 16, 16, 16, 16);  
+        sprites[2] = game.spritesheet.getSprite(112 + 32, 16, 16, 16);  
     }
 
     // === ATUALIZAÇÃO DO INIMIGO ===
@@ -46,31 +47,32 @@ public class Enemy extends Entity {
         if (!this.isColiddingWithPlayer()) {
 
             // --- MOVIMENTO EM DIREÇÃO AO JOGADOR ---
-            if (x < Game.player.getX() && World.isFree((int) (x + speed), getY())
+
+        	if (x < game.player.getX() && game.world.isFree((int) (x + speed), getY(), game.player)
                     && !isColidding((int) (x + speed), this.getY())) {
                 x += speed;
 
-            } else if (x > Game.player.getX() && World.isFree((int) (x - speed), getY())
+            } else if (x > game.player.getX() && game.world.isFree((int) (x - speed), getY(), game.player)
                     && !isColidding((int) (x - speed), this.getY())) {
                 x -= speed;
             }
 
-            if (y < Game.player.getY() && World.isFree(getX(), (int) (y + speed))
+            if (y < game.player.getY() && game.world.isFree(getX(), (int) (y + speed), game.player)
                     && !isColidding(this.getX(), (int) (y + speed))) {
                 y += speed;
 
-            } else if (y > Game.player.getY() && World.isFree(getX(), (int) (y - speed))
+            } else if (y > game.player.getY() && game.world.isFree(getX(), (int) (y - speed), game.player)
                     && !isColidding(this.getX(), (int) (y - speed))) {
                 y -= speed;
             }
 
         } else {
             // --- DANO AO JOGADOR ---
-            if (Game.rand.nextInt(100) < 10) {
-                Game.player.life -= Game.rand.nextInt(3);
-                Game.player.isDamaged = true;
-                if (Game.player.life <= 0) {
-                    // Game over!
+            if (game.rand.nextInt(100) < 10) {
+                game.player.life -= game.rand.nextInt(3);
+                game.player.isDamaged = true;
+                if (game.player.life <= 0) {
+                    game.setGameState(GameState.GAME_OVER);
                 }
             }
         }
@@ -84,16 +86,13 @@ public class Enemy extends Entity {
                 index = 0;
         }
 
-        // Verifica colisão com balas
         collidingBullet();
 
-        // Se a vida zerou, remove o inimigo
         if (getLife() <= 0) {
             destroySelf();
             return;
         }
 
-        // Controle do feedback visual de dano
         if (isDamaged) {
             damageCurrent++;
             if (damageCurrent >= damageFrames) {
@@ -108,17 +107,17 @@ public class Enemy extends Entity {
     }
 
     public void destroySelf() {
-        Game.entities.remove(this);
-        Game.enemies.remove(this);
+        game.entities.remove(this);
+        game.enemies.remove(this);
     }
 
     public void collidingBullet() {
-        for (int i = 0; i < Game.bullets.size(); i++) {
-            Entity e = Game.bullets.get(i);
+        for (int i = 0; i < game.bullets.size(); i++) {
+            Entity e = game.bullets.get(i);
             if (Entity.isColidding(this, e)) {
-                isDamaged = true; // ativa o feedback visual
+                isDamaged = true; 
                 setLife(getLife() - 1);
-                Game.bullets.remove(i);
+                game.bullets.remove(i);
                 return;
             }
         }
@@ -127,15 +126,15 @@ public class Enemy extends Entity {
     // === VERIFICA COLISÃO COM O JOGADOR ===
     public boolean isColiddingWithPlayer() {
         Rectangle enemyCurrent = new Rectangle(this.getX() + maskx, this.getY() + masky, maskw, maskh);
-        Rectangle player = new Rectangle(Game.player.getX(), Game.player.getY(), 16, 16);
+        Rectangle player = new Rectangle(game.player.getX(), game.player.getY(), 16, 16);
         return enemyCurrent.intersects(player);
     }
 
-    // === VERIFICA COLISÃO ENTRE INIMIGOS ===
+ // === VERIFICA COLISÃO ENTRE INIMIGOS ===
     public boolean isColidding(int xnext, int ynext) {
         Rectangle enemyCurrent = new Rectangle(xnext + maskx, ynext + masky, maskw, maskh);
-        for (int i = 0; i < Game.enemies.size(); i++) {
-            Enemy e = Game.enemies.get(i);
+        for (int i = 0; i < game.enemies.size(); i++) {
+            Enemy e = game.enemies.get(i);
             if (e == this)
                 continue;
 
@@ -153,14 +152,9 @@ public class Enemy extends Entity {
         BufferedImage spriteAtual;
 
         if (isDamaged) {
-            // Quando o inimigo leva dano, desenha sprite de feedback
             spriteAtual = Entity.ENEMY_FEEDBACK;
-        } else if (Game.player.getY() < this.getY()) {
-            // Se o jogador está acima, inimigo de costas
-            spriteAtual = sprites[2];
-        } else {
-            // Caso contrário, animação normal
-            spriteAtual = sprites[index];
+        } else if (game.player.getY() < this.getY()) { spriteAtual = sprites[2];
+        } else {spriteAtual = sprites[index];
         }
 
         g.drawImage(spriteAtual, this.getX() - Camera.x, this.getY() - Camera.y, null);
@@ -173,4 +167,6 @@ public class Enemy extends Entity {
     public void setLife(int life) {
         Life = life;
     }
+
 }
+

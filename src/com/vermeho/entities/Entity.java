@@ -10,51 +10,69 @@ import com.vermeho.world.Camera;
 
 public class Entity {
 
-    // ================= SPRITES =================
-    public static BufferedImage LIFEPACK_EN = Game.spritesheet.getSprite(6 * 16, 0, 16, 16);
-    public static BufferedImage WEAPON_EN   = Game.spritesheet.getSprite(7 * 16, 0, 16, 16);
-    public static BufferedImage BULLET_EN   = Game.spritesheet.getSprite(6 * 16, 16, 16, 16);
-    public static BufferedImage ENEMY_EN    = Game.spritesheet.getSprite(7 * 16, 16, 17, 16);
-    public static BufferedImage ENEMY_UP    = Game.spritesheet.getSprite(128, 16, 17, 16);
-    public static BufferedImage ENEMY_FEEDBACK = Game.spritesheet.getSprite(16, 16, 16, 16);
-    public static BufferedImage GUN_RIGHT   = Game.spritesheet.getSprite(9 * 16, 0, 16, 16);
-    public static BufferedImage GUN_LEFT    = Game.spritesheet.getSprite(9 * 16 ,0, 16, 16);
-    public static BufferedImage GUN_UP    = Game.spritesheet.getSprite(8 * 16 ,0, 16, 16);
-    public static BufferedImage GUN_DONW    = Game.spritesheet.getSprite(8 * 16 ,0, 16, 16);
-    public static BufferedImage KEY_EN    = Game.spritesheet.getSprite(144 ,32, 16, 16);
+    //  SPRITES
+ 
+	public static BufferedImage LIFEPACK_EN;
+    public static BufferedImage WEAPON_EN;
+    public static BufferedImage BULLET_EN;
+    public static BufferedImage ENEMY_EN;
+    public static BufferedImage ENEMY_UP;
+    public static BufferedImage ENEMY_FEEDBACK;
+    public static BufferedImage GUN_RIGHT;
+    public static BufferedImage GUN_LEFT;
+    public static BufferedImage GUN_UP;
+    public static BufferedImage GUN_DONW; // 
+    public static BufferedImage KEY_EN;
 
+    // POSIÇÃO
     
-    // ================= POSIÇÃO =================
     protected double x;
     protected double y;
 
-    // ================= TAMANHO =================
+    // TAMANHO
+
     protected int width;
     protected int height;
 
-    // ================= MÁSCARA DE COLISÃO =================
+    // MÁSCARA DE COLISÃO 
+    
     protected int maskx = 0;
     protected int masky = 0;
     protected int maskw;
     protected int maskh;
 
-    // ================= SPRITE =================
+    // SPRITE
+    
     private BufferedImage sprite;
 
-    // ================= CONSTRUTOR =================
+    // CONSTRUTOR 
+    
     public Entity(int x, int y, int width, int height, BufferedImage sprite) {
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
         this.sprite = sprite;
-
-        // Por padrão, a máscara tem o mesmo tamanho do sprite
         this.maskw = width;
         this.maskh = height;
     }
 
-    // ================= DEFINIR MÁSCARA =================
+    public static void initSprites(Game game) {
+        LIFEPACK_EN    = game.spritesheet.getSprite(6 * 16, 0, 16, 16);
+        WEAPON_EN      = game.spritesheet.getSprite(7 * 16, 0, 16, 16);
+        BULLET_EN      = game.spritesheet.getSprite(6 * 16, 16, 16, 16);
+        ENEMY_EN       = game.spritesheet.getSprite(7 * 16, 16, 17, 16);
+        ENEMY_UP       = game.spritesheet.getSprite(128, 16, 17, 16);
+        ENEMY_FEEDBACK = game.spritesheet.getSprite(16, 16, 16, 16);
+        GUN_RIGHT      = game.spritesheet.getSprite(9 * 16, 0, 16, 16);
+        GUN_LEFT       = game.spritesheet.getSprite(9 * 16, 0, 16, 16);
+        GUN_UP         = game.spritesheet.getSprite(8 * 16, 0, 16, 16);
+        GUN_DONW       = game.spritesheet.getSprite(8 * 16, 0, 16, 16);
+        KEY_EN         = game.spritesheet.getSprite(144, 32, 16, 16);
+    }
+
+    // DEFINIR MÁSCARA
+    
     public void setMask(int maskx, int masky, int mwidth, int mheight) {
         this.maskx = maskx;
         this.masky = masky;
@@ -62,7 +80,8 @@ public class Entity {
         this.maskh = mheight;
     }
 
-    // ================= GETTERS E SETTERS =================
+    // GETTERS E SETTERS
+    
     public void setX(int newX) {
         this.x = newX;
     }
@@ -87,12 +106,13 @@ public class Entity {
         return this.height;
     }
 
-    // ================= TICK (ATUALIZAÇÃO) =================
+    // TICK (ATUALIZAÇÃO)
+    
     public void tick() {
-        // Vazio — subclasses definem comportamento
     }
 
-    // ================= COLISÃO ENTRE ENTIDADES =================
+    // COLISÃO ENTRE ENTIDADES
+
     public static boolean isColidding(Entity e1, Entity e2) {
         Rectangle e1Mask = new Rectangle(e1.getX() + e1.maskx, e1.getY() + e1.masky, e1.maskw, e1.maskh);
         Rectangle e2Mask = new Rectangle(e2.getX() + e2.maskx, e2.getY() + e2.masky, e2.maskw, e2.maskh);
@@ -100,13 +120,11 @@ public class Entity {
         return e1Mask.intersects(e2Mask);
     }
 
-    // ================= RENDERIZAÇÃO =================
+    // RENDERIZAÇÃO
+    
     public void render(Graphics g) {
-        // Desenha o sprite
         g.drawImage(sprite, this.getX() - Camera.x, this.getY() - Camera.y, null);
-
-        // Visualizar máscara — apenas para debug
-        // g.setColor(Color.RED);
-        // g.drawRect(this.getX() + maskx - Camera.x, this.getY() + masky - Camera.y, maskw, maskh);
+    
     }
+
 }

@@ -1,6 +1,3 @@
-// =========================
-//         WORLD
-// =========================
 package com.vermeho.world;
 
 import java.awt.Graphics;
@@ -22,25 +19,30 @@ import com.vermeho.main.Game;
 
 public class World {
 
-    public static final int HEIGTH = 0;
-    public static Tile[] tiles;
-    public static int WIDTH, HEIGHT;
+    public int heightConst = 0;
+    public Tile[] tiles;
+    public static int WIDTH, HEIGHT; 
     public static final int TILE_SIZE = 16;
 
-    // =========================
-    //      CONSTRUTOR
-    // =========================
-    public World(String path) {
+    // ALTERADO: Guardar a instância local do Game
+    private Game game;
+
+    // ==================
+    //     CONSTRUTOR
+    // ==================
+    
+    public World(String path, Game game) {
+        this.game = game;
         try {
             BufferedImage map = ImageIO.read(getClass().getResource(path));
             int[] pixels = new int[map.getWidth() * map.getHeight()];
             WIDTH = map.getWidth();
             HEIGHT = map.getHeight();
-            tiles = new Tile[map.getWidth() * map.getHeight()] ;
+            tiles = new Tile[map.getWidth() * map.getHeight()];
 
             map.getRGB(0, 0, map.getWidth(), map.getHeight(), pixels, 0, map.getWidth());
 
-            for (int xx = 0; xx < map.getWidth(); xx++){
+            for (int xx = 0; xx < map.getWidth(); xx++) {
                 for (int yy = 0; yy < map.getHeight(); yy++) {
 
                     int pixelAtual = pixels[xx + (yy * map.getWidth())];
@@ -56,32 +58,32 @@ public class World {
 
                     // Player
                     } else if (pixelAtual == 0xFF7F0000) {
-                        Game.player.setX(xx * 16);
-                        Game.player.setY(yy * 16);
+                        game.player.setX(xx * 16);
+                        game.player.setY(yy * 16);
 
                     // Enemy
                     } else if (pixelAtual == 0XFF00FF21) {
-                        Enemy en = new Enemy(xx * 16, yy * 16, 16, 16, Entity.ENEMY_EN);
-                        Game.entities.add(en);
-                        Game.enemies.add(en);
+                        Enemy en = new Enemy(xx * 16, yy * 16, 16, 16, Entity.ENEMY_EN, game);
+                        game.entities.add(en);
+                        game.enemies.add(en);
 
                     // Weapon
                     } else if (pixelAtual == 0xFF008080) {
-                        Game.entities.add(new Weapon(xx * 16, yy * 16, 16, 16, Entity.WEAPON_EN));
+                        game.entities.add(new Weapon(xx * 16, yy * 16, 16, 16, Entity.WEAPON_EN));
 
                     // Lifepack
                     } else if (pixelAtual == 0xFFFF00DC) {
                         Lifepack pack = new Lifepack(xx * 16, yy * 16, 16, 16, Entity.LIFEPACK_EN);
-                        Game.entities.add(pack);
+                        game.entities.add(pack);
 
                     // Bullet
                     } else if (pixelAtual == 0xFF00137F) {
-                        Game.entities.add(new Bullet(xx * 16, yy * 16, 16, 16, Entity.BULLET_EN));
-                    }//KeyLevel
-                    else if (pixelAtual == 0xFFFFFF2F) {
-                    	Game.entities.add(new KeyLevel(xx * 16, yy * 16, 16, 16));
+                        game.entities.add(new Bullet(xx * 16, yy * 16, 16, 16, Entity.BULLET_EN));
+                        
+                    // KeyLevel
+                    } else if (pixelAtual == 0xFFFFFF2F) {
+                        game.entities.add(new KeyLevel(xx * 16, yy * 16, 16, 16));
                     }
-                    
                 }
             }
 
@@ -90,43 +92,60 @@ public class World {
         }
     }
 
-    // =========================
-    //      VERIFICA SE A POSIÇÃO ESTÁ LIVRE
-    // =========================
-    public static boolean isFree(int nextX, int nextY) {
-        int x1 = (nextX + Game.player.maskx) / 16;
-        int y1 = (nextY + Game.player.masky) / 16;
+    // =======================================
+    //     VERIFICA SE A POSIÇÃO ESTÁ LIVRE 
+    // =======================================
 
-        int x2 = (nextX + Game.player.maskx + Game.player.maskw - 1) / 16;
-        int y2 = (nextY + Game.player.masky) / 16;
+    public boolean isFree(int nextX, int nextY, Player player) {
+        int x1 = (nextX + player.maskx) / 16;
+        int y1 = (nextY + player.masky) / 16;
 
-        int x3 = (nextX + Game.player.maskx) / 16;
-        int y3 = (nextY + Game.player.masky + Game.player.maskh - 1) / 16;
+        int x2 = (nextX + player.maskx + player.maskw - 1) / 16;
+        int y2 = (nextY + player.masky) / 16;
 
-        int x4 = (nextX + Game.player.maskx + Game.player.maskw - 1) / 16;
-        int y4 = (nextY + Game.player.masky + Game.player.maskh - 1) / 16;
+        int x3 = (nextX + player.maskx) / 16;
+        int y3 = (nextY + player.masky + player.maskh - 1) / 16;
+
+        int x4 = (nextX + player.maskx + player.maskw - 1) / 16;
+        int y4 = (nextY + player.masky + player.maskh - 1) / 16;
+
+        // Proteção contra saída dos limites do mapa
+        if (x1 < 0 || x2 >= WIDTH || y1 < 0 || y4 >= HEIGHT) return false;
 
         return !(tiles[x1 + y1 * WIDTH] instanceof WallTile ||
                  tiles[x2 + y2 * WIDTH] instanceof WallTile ||
                  tiles[x3 + y3 * WIDTH] instanceof WallTile ||
                  tiles[x4 + y4 * WIDTH] instanceof WallTile);
     }
-    public static void restartGame(String level){
-    	Game.entities.clear();
-    	Game.enemies.clear();
-    	Game.entities = new ArrayList<Entity>();
-    	Game.enemies = new ArrayList<Enemy>();
-    	Game.spritesheet = new Spritesheet("/spritesheet.png");
-    	Game.player = new Player(0, 0, 16, 16, Game.spritesheet.getSprite(32, 0,16,16));
-    	Game.entities.add(Game.player);
-    	Game.world = new World("/"+ level);
-    	return;
+  
+    public boolean isPlaceFree(int nextX, int nextY) {
+        int tileX = nextX / 16;
+        int tileY = nextY / 16;
+        if (tileX < 0 || tileX >= WIDTH || tileY < 0 || tileY >= HEIGHT) {
+            return false;
+        }
+                return !(tiles[tileX + (tileY * WIDTH)] instanceof WallTile);
     }
-    
 
-    // =========================
-    //          RENDER
-    // =========================
+    // =======================
+    //    REINICIAR O JOGO
+    // =======================
+
+    public static void restartGame(String level, Game game) {
+        game.entities.clear();
+        game.enemies.clear();
+        game.bullets.clear();
+        game.entities = new ArrayList<Entity>();
+        game.enemies = new ArrayList<Enemy>();
+        game.spritesheet = new Spritesheet("/spritesheet.png");
+        game.player = new Player(0, 0, 16, 16, game.spritesheet.getSprite(32, 0, 16, 16), game);
+        game.entities.add(game.player);
+        game.world = new World("/" + level, game);
+    }
+
+    // ===============
+    //     RENDER
+    // ===============
     public void render(Graphics g) {
         int xstart = Camera.x >> 4;
         int ystart = Camera.y >> 4;
